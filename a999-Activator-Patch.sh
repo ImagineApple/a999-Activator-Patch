@@ -2,14 +2,8 @@
 
 SCRIPTPATH="${0}"
 SCRIPTPATHMAIN="${0%/*}"
-PreRunOS()
-{
-	MACOSVERSION=$(sw_vers -productVersion | cut -d '.' -f 1,2)
-}
-PreRunMac()
-{
-	MACVERSION=$(sysctl hw.model | awk '{ print $2 }')
-}
+MACOSVERSION=$(sw_vers -productVersion | cut -d '.' -f 1,2)
+MACVERSION=$(sysctl hw.model | awk '{ print $2 }')
 LIGHTMODE()
 {
 	APP='\033["38;5;23m'
@@ -52,7 +46,7 @@ UIColors()
 WINDOWBAR()
 {
 	clear
-	echo -e "${APP}${BOLD}                           a999 Activator Patch ${RESET}${APP}V1.0.0${BOLD}"
+	echo -e "${APP}${BOLD}                           a999 Activator Patch ${RESET}${APP}V1.1.0${BOLD}"
 	echo -e "»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»"
 }
 WINDOWBAREND()
@@ -131,6 +125,7 @@ MENU_SELECTOR()
 }
 MAINMENU()
 {
+	STATUS=0
 	WINDOWBAR
 	echo -e "${RESET}${TITLE}${BOLD}                   Select the a999 executable to get started${RESET}"
 	echo -e "${RESET}${BODY}                  Use ${BOLD}↑ ↓${RESET}${BODY} to navigate. Press ${BOLD}Return${RESET}${BODY} to select${RESET}"
@@ -158,6 +153,21 @@ folderpath=$(osascript <<EOF
 		    	end tell
 EOF
 )
+
+if [[ $? -ne 0 ]]; then
+    if [[ $STATUS == 0 ]]; then
+    	MAINMENU
+    elif [[ $STATUS == 1 ]]; then
+    	FOLDERERROR
+    elif [[ $STATUS == 2 ]]; then
+    	FOLDERPASS
+    elif [[ $STATUS == 3 ]]; then
+    	FOLDERPASSPATCHED
+    else
+    	WINDOWERROR
+    fi
+    return 1
+fi
 FOLDERVERIFY
 }
 FOLDERVERIFY()
@@ -194,18 +204,29 @@ FOLDERVERIFY()
 }
 FOLDERERROR()
 {
+	STATUS=1
+	WINDOWBAR
+	echo -e "${RESET}${ERROR}                  This folder is corrupted. Please try again:"
+	echo -e "${RESET}${BODY}                  Use ${BOLD}↑ ↓${RESET}${BODY} to navigate. Press ${BOLD}Return${RESET}${BODY} to select${RESET}"
 	echo -e ""
-	echo -e "${RESET}${ERROR}        This folder has been corrupted. Please redownload and try again."
-	echo -e "${RESET}${APP}${BOLD}"
-	echo -e "»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»"
-	echo -e "${RESET}"
-	exit
-	
+	echo -e "${TITLE}${BOLD}                            Please choose an option:${RESET}${BODY}"
+	menuoptions=("-----------Select a999 executable-----------" \
+             	 "--------------------Exit--------------------" )
+	MENU_SELECTOR "${menuoptions[@]}"
+	selection=$?
+	if [[ $selection -eq 000 ]]; then
+    	A999FOLDER
+    elif [[ $selection -eq 001 ]]; then
+    	WINDOWBAREND
+	else
+    	WINDOWERROR
+	fi
 }
 FOLDERPASS()
 {
+	STATUS=2
 	WINDOWBAR
-	echo -e "${RESET}${TITLE}${BOLD}                              a999 executable found!${RESET}"
+	echo -e "${RESET}${TITLE}${BOLD}                             a999 executable found!${RESET}"
 	echo -e "${RESET}${BODY}                  Use ${BOLD}↑ ↓${RESET}${BODY} to navigate. Press ${BOLD}Return${RESET}${BODY} to select${RESET}"
 	echo -e ""
 	echo -e "${TITLE}${BOLD}                            Please choose an option:${RESET}${BODY}"
@@ -226,6 +247,7 @@ FOLDERPASS()
 }
 FOLDERPASSPATCHED()
 {
+	STATUS=3
 	WINDOWBAR
 	echo -e "${RESET}${TITLE}${BOLD}                          a999 has already been patched${RESET}"
 	echo -e "${RESET}${BODY}                  Use ${BOLD}↑ ↓${RESET}${BODY} to navigate. Press ${BOLD}Return${RESET}${BODY} to select${RESET}"
